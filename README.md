@@ -1,36 +1,199 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Лабораторные работы - Next.js + Supabase
 
-## Getting Started
+Платформа для управления лабораторными работами и образовательными материалами с ролевой моделью доступа.
 
-First, run the development server:
+## 🚀 Возможности
+
+### Роли пользователей
+
+- **👨‍🎓 Ученик (student)**
+  - Просмотр лабораторных работ и STEAM материалов
+  - Скачивание файлов
+  - Поиск и фильтрация по классам
+
+- **👨‍🏫 Учитель (teacher)**
+  - Доступ ко всем материалам включая специальные ресурсы для преподавателей
+  - Просмотр и скачивание файлов
+
+- **👑 Админ (admin)**
+  - Полное управление контентом (CRUD операции)
+  - Загрузка файлов в Supabase Storage
+  - Управление лабораторными работами, STEAM материалами и материалами для учителей
+
+### Основные функции
+
+- ✅ Аутентификация и авторизация с ролевой моделью
+- ✅ Управление файлами через Supabase Storage
+- ✅ Поиск и фильтрация материалов
+- ✅ Адаптивный дизайн с Tailwind CSS
+- ✅ Современный UI с shadcn/ui компонентами
+
+## 🛠 Технологии
+
+- **Frontend**: Next.js 15, React 19, TypeScript
+- **Backend**: Supabase (Auth, Database, Storage)
+- **UI**: Tailwind CSS, shadcn/ui, Lucide React
+- **Формы**: React Hook Form, Zod
+
+## 📋 Установка и настройка
+
+### 1. Клонирование репозитория
+
+```bash
+git clone <repository-url>
+cd lab-site
+```
+
+### 2. Установка зависимостей
+
+```bash
+npm install
+```
+
+### 3. Настройка Supabase
+
+1. Создайте проект в [Supabase](https://supabase.com)
+2. Скопируйте `.env.local.example` в `.env.local`:
+
+```bash
+cp .env.local.example .env.local
+```
+
+3. Получите ключи из вашего Supabase проекта:
+   - Перейдите в Settings → API
+   - Скопируйте `Project URL` и `anon public` ключ
+   - Скопируйте `service_role` ключ (он находится в разделе Project API keys)
+
+4. Заполните переменные окружения в `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+```
+
+**⚠️ Важно**: Убедитесь, что файл `.env.local` находится в корневой папке проекта и содержит все необходимые переменные.
+
+### 4. Настройка базы данных
+
+Выполните SQL скрипт из файла `supabase-schema.sql` в Supabase SQL Editor:
+
+```sql
+-- Скопируйте и выполните содержимое supabase-schema.sql
+```
+
+### 5. Настройка Storage
+
+1. В Supabase Dashboard перейдите в Storage
+2. Создайте bucket с именем `files`
+3. Установите политики доступа (они уже включены в SQL скрипт)
+
+### 6. Создание админа
+
+После регистрации первого пользователя, обновите его роль в базе данных:
+
+```sql
+UPDATE profiles SET role = 'admin' WHERE email = 'your-admin-email@example.com';
+```
+
+### 7. Запуск приложения
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [http://localhost:3000](http://localhost:3000) в браузере.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📁 Структура проекта
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+├── app/
+│   ├── auth/                 # Страницы аутентификации
+│   ├── admin/               # Админ панель
+│   ├── dashboard/           # Главная панель
+│   └── api/                 # API маршруты
+├── components/
+│   ├── ui/                  # UI компоненты
+│   └── FileUpload.tsx       # Компонент загрузки файлов
+├── contexts/
+│   └── AuthContext.tsx      # Контекст аутентификации
+└── lib/
+    ├── auth.ts              # Функции аутентификации
+    ├── supabase.ts          # Конфигурация Supabase
+    └── storage.ts           # Функции работы с файлами
+```
 
-## Learn More
+## 🗄 Схема базы данных
 
-To learn more about Next.js, take a look at the following resources:
+### Таблицы
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **profiles** - Профили пользователей с ролями
+- **labs** - Лабораторные работы
+- **steam** - STEAM материалы
+- **teachers_materials** - Материалы для учителей
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Storage
 
-## Deploy on Vercel
+- **files** - Bucket для хранения файлов
+  - `labs/` - Файлы лабораторных работ
+  - `steam/` - Файлы STEAM материалов
+  - `teachers/` - Файлы материалов для учителей
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🔐 Безопасность
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Row Level Security (RLS) настроен для всех таблиц
+- Политики доступа основаны на ролях пользователей
+- Файлы загружаются только админами
+- Публичный доступ только для чтения файлов
+
+## 🚀 Развертывание
+
+### Vercel
+
+1. Подключите репозиторий к Vercel
+2. Добавьте переменные окружения в настройках проекта
+3. Деплой автоматически выполнится
+
+### Другие платформы
+
+1. Соберите проект: `npm run build`
+2. Запустите: `npm start`
+3. Убедитесь, что все переменные окружения настроены
+
+## 📝 Использование
+
+### Для учеников
+
+1. Зарегистрируйтесь с ролью "Ученик"
+2. Просматривайте лабораторные работы и STEAM материалы
+3. Используйте поиск и фильтры для навигации
+4. Скачивайте файлы по кнопкам в карточках
+
+### Для учителей
+
+1. Зарегистрируйтесь с ролью "Учитель"
+2. Получите доступ к дополнительным материалам для преподавателей
+3. Используйте все функции просмотра и скачивания
+
+### Для админов
+
+1. Войдите в систему с ролью "Админ"
+2. Используйте кнопку "Добавить материал" для создания контента
+3. Редактируйте и удаляйте материалы через соответствующие кнопки
+4. Загружайте файлы через интерфейс загрузки
+
+## 🤝 Вклад в проект
+
+1. Форкните репозиторий
+2. Создайте ветку для новой функции
+3. Внесите изменения
+4. Создайте Pull Request
+
+## 📄 Лицензия
+
+Этот проект распространяется под лицензией MIT.
+
+## 🆘 Поддержка
+
+Если у вас возникли вопросы или проблемы, создайте Issue в репозитории.
