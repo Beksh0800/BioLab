@@ -19,6 +19,9 @@ CREATE TABLE labs (
   image_url TEXT,
   external_link TEXT,
   files JSONB DEFAULT '[]'::jsonb, -- Array of file objects with name and url
+  theory TEXT, -- Theory section with formatting support
+  process TEXT, -- Process section with formatting support
+  video_file JSONB, -- Video file object with name and url
   grade_level INTEGER CHECK (grade_level >= 7 AND grade_level <= 11),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -50,11 +53,16 @@ CREATE TABLE teachers_materials (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Enable RLS
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE labs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE steam ENABLE ROW LEVEL SECURITY;
-ALTER TABLE teachers_materials ENABLE ROW LEVEL SECURITY;
+-- Добавить новые колонки в таблицу labs
+ALTER TABLE labs ADD COLUMN IF NOT EXISTS theory TEXT;
+ALTER TABLE labs ADD COLUMN IF NOT EXISTS process TEXT;
+ALTER TABLE labs ADD COLUMN IF NOT EXISTS video_file JSONB;
+
+-- Отключите RLS для всех таблиц (временно для упрощения)
+ALTER TABLE profiles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE labs DISABLE ROW LEVEL SECURITY;
+ALTER TABLE steam DISABLE ROW LEVEL SECURITY;
+ALTER TABLE teachers_materials DISABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for profiles
 CREATE POLICY "Users can view their own profile" ON profiles

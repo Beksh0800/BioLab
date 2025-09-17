@@ -50,6 +50,8 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 export async function signUp(email: string, password: string, name: string, role: UserRole) {
+  console.log('🚀 Starting signUp process...')
+  
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -61,10 +63,17 @@ export async function signUp(email: string, password: string, name: string, role
     }
   })
 
-  if (error) throw error
+  console.log('📝 SignUp response:', { data, error })
+
+  if (error) {
+    console.error('❌ SignUp error:', error)
+    throw error
+  }
 
   // Create profile
   if (data.user) {
+    console.log('👤 Creating profile for user:', data.user.id)
+    
     const { error: profileError } = await supabase
       .from('profiles')
       .insert({
@@ -74,9 +83,22 @@ export async function signUp(email: string, password: string, name: string, role
         email
       })
 
-    if (profileError) throw profileError
+    if (profileError) {
+      console.error('❌ Profile creation error:', profileError)
+      throw profileError
+    }
+    
+    console.log('✅ Profile created successfully')
   }
 
+  // If user is confirmed, sign them in automatically
+  if (data.user && data.session) {
+    console.log('✅ User is already confirmed, signing in...')
+    return data
+  }
+
+  // If user needs email confirmation, we'll handle it in the component
+  console.log('📧 User needs email confirmation')
   return data
 }
 
@@ -91,6 +113,14 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signOut() {
+  console.log('🔐 Calling Supabase signOut...')
+  
   const { error } = await supabase.auth.signOut()
-  if (error) throw error
+  
+  if (error) {
+    console.error('❌ Supabase signOut error:', error)
+    throw error
+  }
+  
+  console.log('✅ Supabase signOut successful')
 }

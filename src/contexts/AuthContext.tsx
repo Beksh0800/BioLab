@@ -24,7 +24,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log('🔄 Refreshing user...')
       const currentUser = await getCurrentUser()
       console.log('👤 Current user:', currentUser)
-      setUser(currentUser)
+      
+      // Устанавливаем пользователя только если он действительно изменился
+      setUser(prevUser => {
+        if (JSON.stringify(prevUser) !== JSON.stringify(currentUser)) {
+          console.log('👤 User state changed, updating...')
+          return currentUser
+        }
+        console.log('👤 User state unchanged, keeping current state')
+        return prevUser
+      })
+      
+      if (!currentUser) {
+        console.log('⚠️ No user found, checking auth state...')
+        const { data: { session } } = await supabase.auth.getSession()
+        console.log('🔐 Current session:', session)
+        
+        if (!session) {
+          console.log('❌ No active session found')
+        }
+      }
     } catch (error) {
       console.error('❌ Error refreshing user:', error)
       setUser(null)
@@ -36,13 +55,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const handleSignOut = async () => {
     try {
       console.log('🚪 Signing out...')
-      await signOut()
+      
+      // Сначала очищаем состояние
       setUser(null)
-      setLoading(false)
-      router.push('/')
+      setLoading(true)
+      
+      // Затем выходим из Supabase
+      await signOut()
+      
+      // Очищаем localStorage
+      localStorage.clear()
+      
       console.log('✅ Signed out successfully')
+      
+      // Используем router.push вместо window.location.href
+      router.push('/')
+      
+      // Устанавливаем loading в false после перенаправления
+      setTimeout(() => {
+        setLoading(false)
+      }, 100)
+      
     } catch (error) {
       console.error('❌ Error signing out:', error)
+      
+      // Даже при ошибке очищаем состояние
+      setUser(null)
+      setLoading(false)
+      localStorage.clear()
+      
+      // Перенаправляем на главную страницу
+      router.push('/')
     }
   }
 
@@ -52,8 +95,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('Auth state change:', event, session)
-        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        console.log('🔄 Auth state change:', event, session?.user?.id)
+        
+        if (event === 'SIGNED_OUT') {
+          console.log('🚪 User signed out, clearing state')
+          setUser(null)
+          setLoading(false)
+          localStorage.clear()
+        } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+          console.log('👤 User signed in or updated, refreshing user data')
+          // Не обновляем пользователя сразу, чтобы избежать лишних перерендеров
+          if (session?.user) {
+            await refreshUser()
+          }
+        } else if (event === 'INITIAL_SESSION') {
+          console.log('🔐 Initial session detected')
+          // Для начальной сессии обновляем пользователя
           await refreshUser()
         }
       }

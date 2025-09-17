@@ -28,13 +28,27 @@ export default function RegisterPage() {
     setError('')
 
     try {
-      await signUp(email, password, name, role)
-      setSuccess(true)
-      setTimeout(() => {
-        router.push('/dashboard')
-      }, 2000)
-    } catch (err: any) {
-      setError(err.message || 'Тіркеу кезінде қате орын алды')
+      const result = await signUp(email, password, name, role)
+      console.log('📝 SignUp result:', result)
+      
+      // Check if user is automatically signed in
+      if (result.user && result.session) {
+        console.log('✅ User automatically signed in, redirecting...')
+        setSuccess(true)
+        setTimeout(() => {
+          router.push('/dashboard')
+        }, 1000)
+      } else {
+        console.log('📧 User needs email confirmation')
+        setSuccess(true)
+        setTimeout(() => {
+          router.push('/dashboard')
+        }, 2000)
+      }
+    } catch (err: unknown) {
+      console.error('❌ Registration error:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Тіркеу кезінде қате орын алды'
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }
@@ -56,7 +70,7 @@ export default function RegisterPage() {
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">Тіркеу сәтті аяқталды!</h3>
                 <p className="text-sm text-gray-600">
-                  Бірнеше секундтан кейін жүйеге бағытталасыз...
+                  Аккаунтыңыз жасалды және жүйеге кіру жасалды. Бірнеше секундтан кейін басты бетке бағытталасыз...
                 </p>
               </div>
             </CardContent>

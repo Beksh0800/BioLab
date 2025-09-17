@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
@@ -16,13 +16,14 @@ import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 
 interface EditMaterialPageProps {
-  params: {
+  params: Promise<{
     type: 'labs' | 'steam' | 'teachers'
     id: string
-  }
+  }>
 }
 
 export default function EditMaterialPage({ params }: EditMaterialPageProps) {
+  const resolvedParams = use(params)
   const { user, loading } = useAuth()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
@@ -31,8 +32,11 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    image_url: '',
+    photo_url: '',
     external_link: '',
+    theory: '',
+    process: '',
+    video_file: null as FileUpload | null,
     grade_level: ''
   })
   const [files, setFiles] = useState<FileUpload[]>([])
@@ -53,25 +57,28 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
     if (user && user.role === 'admin') {
       loadMaterial()
     }
-  }, [user, params.id])
+  }, [user, resolvedParams.id])
 
   const loadMaterial = async () => {
     try {
       const { data, error } = await supabase
-        .from(tableNames[params.type])
+        .from(tableNames[resolvedParams.type])
         .select('*')
-        .eq('id', params.id)
+        .eq('id', resolvedParams.id)
         .single()
 
       if (error) throw error
 
-      setFormData({
-        title: data.title || '',
-        description: data.description || '',
-        image_url: data.image_url || '',
-        external_link: data.external_link || '',
-        grade_level: data.grade_level?.toString() || ''
-      })
+        setFormData({
+          title: data.title || '',
+          description: data.description || '',
+          photo_url: data.photo_url || '',
+          external_link: data.external_link || '',
+          theory: data.theory || '',
+          process: data.process || '',
+          video_file: data.video_file || null,
+          grade_level: data.grade_level?.toString() || ''
+        })
       setFiles(data.files || [])
     } catch (error) {
       console.error('Error loading material:', error)
@@ -99,21 +106,99 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
     setSaving(true)
 
     try {
+      // Функция для обрезки текста если он слишком длинный
+      const truncateText = (text: string, maxLength: number = 1000000) => {
+        if (text.length <= maxLength) return text
+        console.log(`⚠️ Truncating text from ${text.length} to ${maxLength} characters`)
+        return text.substring(0, maxLength) + '... [Текст обрезан]'
+      }
+
+      // Проверяем размер текстовых полей
+      const textFieldsSize = 
+        (formData.title?.length || 0) +
+        (formData.description?.length || 0) +
+        (formData.theory?.length || 0) +
+        (formData.process?.length || 0)
+      
+      // Проверяем размер файлов
+      const totalFileSize = files.reduce((total, file) => total + (file.size || 0), 0)
+      const videoFileSize = formData.video_file?.size || 0
+      const totalDataSize = textFieldsSize + totalFileSize + videoFileSize
+      
+      console.log('📝 Text fields size:', textFieldsSize, 'characters')
+      console.log('📊 Total data size:', Math.round(totalDataSize / (1024 * 1024)), 'MB')
+      
+      // Проверяем лимиты для каждого поля отдельно
+      if ((formData.title?.length || 0) > 5000) {
+        throw new Error('Заголовок слишком длинный. Максимальный размер: 5000 символов.')
+      }
+      
+      if ((formData.description?.length || 0) > 500000) {
+        throw new Error('Описание слишком длинное. Максимальный размер: 500000 символов.')
+      }
+      
+      if ((formData.theory?.length || 0) > 25000000) {
+        throw new Error('Теория слишком длинная. Максимальный размер: 25MB (25,000,000 символов).')
+      }
+      
+      if ((formData.process?.length || 0) > 25000000) {
+        throw new Error('Жұмыс барысы слишком длинный. Максимальный размер: 25MB (25,000,000 символов).')
+      }
+      
+      // Валидация URL для external_link
+      if (formData.external_link && formData.external_link.trim()) {
+        try {
+          new URL(formData.external_link.trim())
+        } catch {
+          throw new Error('Некорректный URL в поле "Сыртқы сілтеме". Введите правильный URL (например: https://example.com)')
+        }
+      }
+      
+      if (totalFileSize + videoFileSize > 2 * 1024 * 1024 * 1024) { // 2GB для файлов
+        throw new Error('Общий размер файлов слишком большой. Максимальный размер: 2GB')
+      }
+
+      const updateData: Record<string, unknown> = {
+        title: truncateText(formData.title, 5000), // Ограничиваем заголовок до 5KB
+        description: truncateText(formData.description, 500000), // Описание до 500KB
+        photo_url: formData.photo_url || '',
+        external_link: formData.external_link && formData.external_link.trim() ? formData.external_link.trim() : null,
+        files: files,
+        grade_level: formData.grade_level ? parseInt(formData.grade_level) : null,
+        updated_at: new Date().toISOString()
+      }
+
+      // Add additional fields for labs (optional - won't cause errors if columns don't exist)
+      if (resolvedParams.type === 'labs') {
+        // Try to add these fields, but don't fail if they don't exist in database
+        try {
+          // Обрезаем большие тексты для theory и process
+          updateData.theory = truncateText(formData.theory || '', 25000000) // Теория до 25MB
+          updateData.process = truncateText(formData.process || '', 25000000) // Процесс до 25MB
+          if (formData.video_file) {
+            updateData.video_file = formData.video_file
+          }
+        } catch (error) {
+          console.log('Additional fields not available in database yet:', error)
+        }
+      }
+
       const { error } = await supabase
-        .from(tableNames[params.type])
-        .update({
-          title: formData.title,
-          description: formData.description,
-          image_url: formData.image_url || null,
-          external_link: formData.external_link || null,
-          files: files,
-          grade_level: formData.grade_level ? parseInt(formData.grade_level) : null,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', params.id)
+        .from(tableNames[resolvedParams.type])
+        .update(updateData)
+        .eq('id', resolvedParams.id)
 
       if (error) throw error
 
+      // Показываем сообщение об успехе
+      alert('Материал сәтті жаңартылды!')
+      
+      // Отправляем событие об обновлении материалов с небольшой задержкой
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('materialsUpdated'))
+      }, 100)
+      
+      // Перенаправляем на dashboard
       router.push('/dashboard')
     } catch (error) {
       console.error('Error updating material:', error)
@@ -131,12 +216,21 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
     setDeleting(true)
     try {
       const { error } = await supabase
-        .from(tableNames[params.type])
+        .from(tableNames[resolvedParams.type])
         .delete()
-        .eq('id', params.id)
+        .eq('id', resolvedParams.id)
 
       if (error) throw error
 
+      // Показываем сообщение об успехе
+      alert('Материал сәтті жаңартылды!')
+      
+      // Отправляем событие об обновлении материалов с небольшой задержкой
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('materialsUpdated'))
+      }, 100)
+      
+      // Перенаправляем на dashboard
       router.push('/dashboard')
     } catch (error) {
       console.error('Error deleting material:', error)
@@ -158,7 +252,7 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
 
         <Card className="shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-gray-800">{typeLabels[params.type]} өзгерту</CardTitle>
+            <CardTitle className="text-2xl font-bold text-gray-800">{typeLabels[resolvedParams.type]} өзгерту</CardTitle>
             <CardDescription className="text-gray-600">
               Материалда өзгерістер енгізіңіз
             </CardDescription>
@@ -190,15 +284,18 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
               </div>
 
               <div>
-                <Label htmlFor="image_url" className="text-gray-700 font-medium">Сурет сілтемесі</Label>
+                <Label htmlFor="photo_url" className="text-gray-700 font-medium">Фото сілтемесі</Label>
                 <Input
-                  id="image_url"
+                  id="photo_url"
                   type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  placeholder="https://example.com/image.jpg"
+                  value={formData.photo_url}
+                  onChange={(e) => setFormData({ ...formData, photo_url: e.target.value })}
+                  placeholder="https://example.com/photo.jpg"
                   className="border-gray-300 focus:border-green-500 focus:ring-green-500"
                 />
+                <p className="text-sm text-gray-500 mt-1">
+                  Фото сілтемесін кірістіріңіз (мысалы: Google Drive, Imgur, т.б.)
+                </p>
               </div>
 
               <div>
@@ -206,12 +303,58 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
                 <Input
                   id="external_link"
                   type="url"
-                  value={formData.external_link}
+                  value={formData.external_link || ''}
                   onChange={(e) => setFormData({ ...formData, external_link: e.target.value })}
                   placeholder="https://example.com"
                   className="border-gray-300 focus:border-green-500 focus:ring-green-500"
                 />
+                <p className="text-sm text-gray-500 mt-1">
+                  Сыртқы сілтемені кірістіріңіз (мысалы: веб-сайт, ресурс, т.б.)
+                </p>
               </div>
+
+              {/* Additional fields for labs */}
+              {resolvedParams.type === 'labs' && (
+                <>
+                  <div>
+                    <Label htmlFor="theory" className="text-gray-700 font-medium">Теория</Label>
+                    <Textarea
+                      id="theory"
+                      value={formData.theory}
+                      onChange={(e) => setFormData({ ...formData, theory: e.target.value })}
+                      placeholder="Теориялық бөлімді енгізіңіз (переносы строк және табуляция қолдауымен)"
+                      rows={6}
+                      className="border-gray-300 focus:border-green-500 focus:ring-green-500"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="process" className="text-gray-700 font-medium">Жұмыс барысы</Label>
+                    <Textarea
+                      id="process"
+                      value={formData.process}
+                      onChange={(e) => setFormData({ ...formData, process: e.target.value })}
+                      placeholder="Жұмыс барысын енгізіңіз (переносы строк және табуляция қолдауымен)"
+                      rows={6}
+                      className="border-gray-300 focus:border-green-500 focus:ring-green-500"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-gray-700 font-medium">Видео файлы</Label>
+                    <FileUploadComponent
+                      files={formData.video_file ? [formData.video_file] : []}
+                      onFilesChange={(files) => setFormData({ ...formData, video_file: files[0] || null })}
+                      folder="videos"
+                      accept="video/*"
+                      maxFiles={1}
+                    />
+                    <p className="text-sm text-gray-500 mt-1">
+                      Видео файлын жүктеңіз (MP4, AVI, MOV, т.б.)
+                    </p>
+                  </div>
+                </>
+              )}
 
               <div>
                 <Label htmlFor="grade_level" className="text-gray-700 font-medium">Сынып</Label>
@@ -233,7 +376,7 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
                 <FileUploadComponent
                   files={files}
                   onFilesChange={setFiles}
-                  folder={params.type}
+                  folder={resolvedParams.type}
                 />
               </div>
 

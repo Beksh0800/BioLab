@@ -62,7 +62,7 @@ export default function Home() {
         </div>
 
         {/* Features */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
           <Card className="group hover:shadow-2xl transition-all duration-300 border-0 bg-white/70 backdrop-blur-sm">
             <CardHeader className="text-center">
               <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-4 rounded-2xl w-fit mx-auto mb-4 group-hover:scale-110 transition-transform">
@@ -78,11 +78,11 @@ export default function Home() {
           <Card className="group hover:shadow-2xl transition-all duration-300 border-0 bg-white/70 backdrop-blur-sm">
             <CardHeader className="text-center">
               <div className="bg-gradient-to-r from-green-500 to-emerald-500 p-4 rounded-2xl w-fit mx-auto mb-4 group-hover:scale-110 transition-transform">
-                <Gamepad2 className="h-12 w-12 text-white" />
+                <Microscope className="h-12 w-12 text-white" />
               </div>
-              <CardTitle className="text-xl text-gray-800">STEAM материалдары</CardTitle>
+              <CardTitle className="text-xl text-gray-800">Практикалық зерттеулер</CardTitle>
               <CardDescription className="text-gray-600 leading-relaxed">
-                Ғылыми-техникалық шығармашылықты дамытуға арналған интерактивті материалдар мен жобалар
+                Биология пәні бойынша практикалық зерттеулер, эксперименттер және зертханалық талдаулар
               </CardDescription>
             </CardHeader>
           </Card>
@@ -101,7 +101,7 @@ export default function Home() {
         </div>
 
         {/* Advantages */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-3xl shadow-2xl p-12 mb-20">
+        <div className="bg-white/70 backdrop-blur-sm rounded-3xl shadow-2xl p-12 mb-16">
           <h3 className="text-3xl font-bold text-center mb-12 text-gray-800">Артықшылықтарымыз</h3>
           <div className="grid md:grid-cols-2 gap-8">
             <div className="space-y-6">
@@ -111,7 +111,7 @@ export default function Home() {
               </div>
               <div className="flex items-start space-x-4">
                 <Check className="h-6 w-6 text-green-500 mt-1 flex-shrink-0" />
-                <p className="text-gray-700 text-lg">STEAM технологияларын қолдану</p>
+                <p className="text-gray-700 text-lg">Практикалық зерттеулер мен эксперименттер</p>
               </div>
               <div className="flex items-start space-x-4">
                 <Check className="h-6 w-6 text-green-500 mt-1 flex-shrink-0" />
@@ -144,7 +144,7 @@ export default function Home() {
         </div>
 
         {/* Mission Section */}
-        <div className="bg-gradient-to-r from-green-500 to-blue-500 rounded-3xl shadow-2xl p-12 mb-20 text-white">
+        <div className="bg-gradient-to-r from-green-500 to-blue-500 rounded-3xl shadow-2xl p-12 mb-16 text-white">
           <h3 className="text-3xl font-bold text-center mb-8">Біздің миссиямыз</h3>
           <p className="text-xl text-center leading-relaxed max-w-4xl mx-auto">
             Біз оқушылардың биология пәніне деген қызығушылығын арттыру және олардың білім алу процесін 
@@ -154,14 +154,14 @@ export default function Home() {
         </div>
 
         {/* Photos Section */}
-        <div className="grid md:grid-cols-2 gap-8 mb-20">
+        <div className="grid md:grid-cols-2 gap-6 mb-16">
           <div className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-300"></div>
             <div className="relative bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-xl">
               <h4 className="text-2xl font-bold text-gray-800 mb-4">Зертханалық жұмыстар</h4>
               <p className="text-gray-600 mb-6">Оқушылар үшін дайындалған практикалық зертханалық жұмыстар</p>
               <div className="relative overflow-hidden rounded-lg">
-                <Image
+        <Image
                   src="/photo_num1.jpeg"
                   alt="Зертханалық жұмыстар мысалы"
                   width={300}
@@ -177,18 +177,18 @@ export default function Home() {
           <div className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-300"></div>
             <div className="relative bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-xl">
-              <h4 className="text-2xl font-bold text-gray-800 mb-4">STEAM жобалары</h4>
-              <p className="text-gray-600 mb-6">Ғылым, технология, инженерия, өнер және математиканы біріктіретін жобалар</p>
+              <h4 className="text-2xl font-bold text-gray-800 mb-4">Практикалық зерттеулер</h4>
+              <p className="text-gray-600 mb-6">Биология пәні бойынша практикалық зерттеулер, эксперименттер және зертханалық талдаулар</p>
               <div className="relative overflow-hidden rounded-lg">
-                <Image
+            <Image
                   src="/photo_num2.jpeg"
-                  alt="STEAM жобалары мысалы"
+                  alt="Практикалық зерттеулер мысалы"
                   width={300}
                   height={200}
                   className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4">
-                  <p className="text-white font-semibold">STEAM жобалары мысалы</p>
+                  <p className="text-white font-semibold">Практикалық зерттеулер мысалы</p>
                 </div>
               </div>
             </div>
@@ -223,7 +223,7 @@ export default function Home() {
                 onClick={() => window.open('/portfolio.pdf', '_blank')}
               >
                 <div className="relative overflow-hidden rounded-2xl shadow-2xl group-hover:shadow-3xl transition-all duration-300">
-                  <Image
+          <Image
                     src="/skrin.png"
                     alt="Автор портреті"
                     width={300}

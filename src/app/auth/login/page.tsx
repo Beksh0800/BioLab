@@ -26,8 +26,9 @@ export default function LoginPage() {
     try {
       await signIn(email, password)
       router.push('/dashboard')
-    } catch (err: any) {
-      setError(err.message || 'Жүйеге кіру кезінде қате орын алды')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Жүйеге кіру кезінде қате орын алды'
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }

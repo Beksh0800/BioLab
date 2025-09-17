@@ -9,29 +9,61 @@ export interface FileUpload {
 
 export async function uploadFile(
   file: File,
-  folder: 'labs' | 'steam' | 'teachers'
+  folder: 'labs' | 'steam' | 'teachers' | 'videos'
 ): Promise<FileUpload> {
-  const fileExt = file.name.split('.').pop()
-  const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
-  const filePath = `${folder}/${fileName}`
+  try {
+    console.log(`📤 Загружаем файл: ${file.name} (${file.size} bytes) в папку: ${folder}`)
+    
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
+    const filePath = `${folder}/${fileName}`
 
-  const { data, error } = await supabaseAdmin.storage
-    .from('files')
-    .upload(filePath, file)
+    console.log(`📁 Путь файла: ${filePath}`)
 
-  if (error) {
-    throw new Error(`Ошибка загрузки файла: ${error.message}`)
-  }
+    // Проверяем доступность storage
+    const { data: buckets, error: bucketsError } = await supabaseAdmin.storage.listBuckets()
+    if (bucketsError) {
+      console.error('❌ Ошибка получения списка bucket\'ов:', bucketsError)
+      throw new Error(`Ошибка подключения к Supabase Storage: ${bucketsError.message}`)
+    }
 
-  const { data: { publicUrl } } = supabaseAdmin.storage
-    .from('files')
-    .getPublicUrl(filePath)
+    console.log('📦 Доступные bucket\'ы:', buckets?.map(b => b.name))
 
-  return {
-    name: file.name,
-    url: publicUrl,
-    size: file.size,
-    type: file.type
+    // Проверяем существование bucket 'files'
+    const filesBucket = buckets?.find(b => b.name === 'files')
+    if (!filesBucket) {
+      console.error('❌ Bucket "files" не найден')
+      throw new Error('Bucket "files" не найден в Supabase Storage. Создайте bucket "files" в настройках Supabase.')
+    }
+
+    console.log('✅ Bucket "files" найден')
+
+    const { data, error } = await supabaseAdmin.storage
+      .from('files')
+      .upload(filePath, file)
+
+    if (error) {
+      console.error('❌ Ошибка загрузки файла:', error)
+      throw new Error(`Ошибка загрузки файла: ${error.message}`)
+    }
+
+    console.log('✅ Файл загружен успешно:', data)
+
+    const { data: { publicUrl } } = supabaseAdmin.storage
+      .from('files')
+      .getPublicUrl(filePath)
+
+    console.log('🔗 Публичный URL:', publicUrl)
+
+    return {
+      name: file.name,
+      url: publicUrl,
+      size: file.size,
+      type: file.type
+    }
+  } catch (error) {
+    console.error('❌ Ошибка в uploadFile:', error)
+    throw error
   }
 }
 
