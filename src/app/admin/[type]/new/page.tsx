@@ -257,8 +257,8 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
       console.log('📊 Final insert data:', insertData)
       console.log('🗄️ Inserting into table:', tableNames[resolvedParams.type])
       console.log('📊 Insert data size:', JSON.stringify(insertData).length, 'characters')
-      console.log('📊 Theory field size:', insertData.theory?.length || 0, 'characters')
-      console.log('📊 Process field size:', insertData.process?.length || 0, 'characters')
+      console.log('📊 Theory field size:', (insertData.theory as string)?.length || 0, 'characters')
+      console.log('📊 Process field size:', (insertData.process as string)?.length || 0, 'characters')
       console.log('📤 Supabase insert data size:', JSON.stringify(insertData).length, 'characters')
       console.log('📤 Theory field size in JSON:', JSON.stringify(insertData.theory || '').length, 'characters')
       console.log('📤 Process field size in JSON:', JSON.stringify(insertData.process || '').length, 'characters')
@@ -266,7 +266,6 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
 
        console.log('🚀 Starting Supabase insert...')
        setUploadProgress(95) // Показываем, что началась вставка в БД
-       const startTime = Date.now()
        
        // Простая вставка всех данных за один раз
        console.log('🚀 Inserting material into database...')
@@ -294,28 +293,29 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
        console.log('🏁 Starting Promise.race...')
        
        try {
-         const { data, error } = await Promise.race([insertPromise, timeoutPromise]) as any
+         const { data, error } = await Promise.race([insertPromise, timeoutPromise]) as { data: unknown; error: unknown }
          console.log('✅ Promise.race completed!')
          
-         if (error) {
-           console.error('❌ Supabase error details:', {
-             message: error.message,
-             details: error.details,
-             hint: error.hint,
-             code: error.code
-           })
-           console.error('❌ Full error object:', error)
-           
-           // Если ошибка связана с размером данных, предлагаем решение
-           if (error.message?.includes('too large') || error.message?.includes('size') || error.message?.includes('limit')) {
-             throw new Error(`Данные слишком большие для загрузки. Попробуйте уменьшить размер текста или файлов. Ошибка: ${error.message}`)
+        if (error) {
+          const errorObj = error as { message?: string; details?: string; hint?: string; code?: string }
+          console.error('❌ Supabase error details:', {
+            message: errorObj.message,
+            details: errorObj.details,
+            hint: errorObj.hint,
+            code: errorObj.code
+          })
+          console.error('❌ Full error object:', error)
+          
+          // Если ошибка связана с размером данных, предлагаем решение
+          if (errorObj.message?.includes('too large') || errorObj.message?.includes('size') || errorObj.message?.includes('limit')) {
+             throw new Error(`Данные слишком большие для загрузки. Попробуйте уменьшить размер текста или файлов. Ошибка: ${errorObj.message}`)
            }
            
            // Если ошибка связана с полями, показываем какие поля мы отправляли
-           if (error.message?.includes('column') || error.message?.includes('field')) {
+           if (errorObj.message?.includes('column') || errorObj.message?.includes('field')) {
              console.error('❌ Field mapping error. Sent fields:', Object.keys(insertData))
              console.error('❌ Field values:', insertData)
-             throw new Error(`Ошибка с полями базы данных: ${error.message}. Отправленные поля: ${Object.keys(insertData).join(', ')}`)
+             throw new Error(`Ошибка с полями базы данных: ${errorObj.message}. Отправленные поля: ${Object.keys(insertData).join(', ')}`)
            }
            
            throw error

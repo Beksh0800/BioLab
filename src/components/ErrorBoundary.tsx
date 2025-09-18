@@ -11,7 +11,7 @@ interface ErrorBoundaryProps {
 
 export function ErrorBoundary({ children }: ErrorBoundaryProps) {
   const [hasError, setHasError] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
+  const [, setError] = useState<Error | null>(null)
 
   useEffect(() => {
     const handleError = (event: ErrorEvent) => {

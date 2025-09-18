@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
 
 export default function DebugAuthPage() {
-  const [authState, setAuthState] = useState<any>(null)
-  const [user, setUser] = useState<any>(null)
+  const [authState, setAuthState] = useState<unknown>(null)
+  const [user, setUser] = useState<unknown>(null)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 

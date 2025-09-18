@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { Microscope, LogOut, User, Gamepad2, BookOpen, Loader2, ChevronDown } from 'lucide-react'
@@ -17,7 +17,6 @@ export default function Header({
   onTabChange
 }: HeaderProps) {
   const { user, loading, signOut } = useAuth()
-  const router = useRouter()
   const pathname = usePathname()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)

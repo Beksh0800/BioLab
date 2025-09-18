@@ -2,13 +2,14 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Plus, Search, Microscope } from 'lucide-react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import Header from '@/components/Header'
 
@@ -27,7 +28,7 @@ interface Material {
 }
 
 export default function Dashboard() {
-  const { user, loading, signOut } = useAuth()
+  const { user, loading } = useAuth()
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedGrade, setSelectedGrade] = useState('')
@@ -41,41 +42,7 @@ export default function Dashboard() {
     }
   }, [user, loading, router])
 
-  useEffect(() => {
-    if (user) {
-      loadMaterials()
-    }
-  }, [user, activeTab])
-
-  // Простая система обновления материалов
-  useEffect(() => {
-    const handleCustomEvent = () => {
-      console.log('Custom event received, reloading materials...')
-      // Проверяем, что пользователь все еще аутентифицирован
-      if (user) {
-        // Добавляем небольшую задержку для стабилизации состояния
-        setTimeout(() => {
-          loadMaterials()
-        }, 50)
-      } else {
-        console.log('⚠️ User not authenticated, skipping materials reload')
-      }
-    }
-
-    // Слушаем custom event для обновления в той же вкладке
-    window.addEventListener('materialsUpdated', handleCustomEvent)
-
-    return () => {
-      window.removeEventListener('materialsUpdated', handleCustomEvent)
-    }
-  }, [user]) // Добавляем user в зависимости
-
-  // Функция для обновления списка материалов (вызывается из дочерних компонентов)
-  const refreshMaterials = () => {
-    loadMaterials()
-  }
-
-  const loadMaterials = async () => {
+  const loadMaterials = useCallback(async () => {
     setLoadingMaterials(true)
     try {
       // Проверяем, что пользователь все еще аутентифицирован
@@ -112,7 +79,36 @@ export default function Dashboard() {
     } finally {
       setLoadingMaterials(false)
     }
-  }
+  }, [user, activeTab])
+
+  useEffect(() => {
+    if (user) {
+      loadMaterials()
+    }
+  }, [user, activeTab, loadMaterials])
+
+  // Простая система обновления материалов
+  useEffect(() => {
+    const handleCustomEvent = () => {
+      console.log('Custom event received, reloading materials...')
+      // Проверяем, что пользователь все еще аутентифицирован
+      if (user) {
+        // Добавляем небольшую задержку для стабилизации состояния
+        setTimeout(() => {
+          loadMaterials()
+        }, 50)
+      } else {
+        console.log('⚠️ User not authenticated, skipping materials reload')
+      }
+    }
+
+    // Слушаем custom event для обновления в той же вкладке
+    window.addEventListener('materialsUpdated', handleCustomEvent)
+
+    return () => {
+      window.removeEventListener('materialsUpdated', handleCustomEvent)
+    }
+  }, [user, loadMaterials]) // Добавляем user в зависимости
 
   const filteredMaterials = materials.filter(material => {
     const matchesSearch = material.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -121,10 +117,6 @@ export default function Dashboard() {
     return matchesSearch && matchesGrade
   })
 
-  const canAccessTeachersMaterials = useMemo(() => 
-    user?.role === 'teacher' || user?.role === 'admin', 
-    [user?.role]
-  )
   
   const isAdmin = useMemo(() => 
     user?.role === 'admin', 
@@ -246,7 +238,7 @@ export default function Dashboard() {
             {searchTerm && (
               <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                 <p className="text-sm text-green-700">
-                  <span className="font-medium">{filteredMaterials.length}</span> материал табылды "{searchTerm}" сөзі бойынша
+                  <span className="font-medium">{filteredMaterials.length}</span> материал табылды &quot;{searchTerm}&quot; сөзі бойынша
                 </p>
               </div>
             )}
@@ -425,9 +417,11 @@ function MaterialCard({
       <CardHeader>
         {material.photo_url && (
           <div className="aspect-video bg-gradient-to-br from-blue-100 via-purple-100 to-indigo-100 rounded-2xl mb-6 overflow-hidden group-hover:scale-105 transition-transform duration-500 shadow-xl">
-            <img
+            <Image
               src={material.photo_url}
               alt={material.title}
+              width={800}
+              height={450}
               className="w-full h-full object-cover"
             />
           </div>

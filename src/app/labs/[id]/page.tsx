@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Download, ExternalLink, Play, FileText, Wrench } from 'lucide-react'
+import { ArrowLeft, Download, Play, FileText, Wrench } from 'lucide-react'
+import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import Header from '@/components/Header'
 
@@ -117,9 +118,11 @@ export default function LabWorkDetailPage() {
             <CardHeader>
               {labWork.photo_url && (
                 <div className="aspect-video bg-gradient-to-br from-blue-100 via-purple-100 to-indigo-100 rounded-2xl mb-8 overflow-hidden shadow-xl">
-                  <img
+                  <Image
                     src={labWork.photo_url}
                     alt={labWork.title}
+                    width={800}
+                    height={450}
                     className="w-full h-full object-cover"
                   />
                 </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
@@ -47,19 +47,13 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
     teachers: 'Мұғалімдерге арналған материал'
   }
 
-  const tableNames = {
+  const tableNames = useMemo(() => ({
     labs: 'labs',
     steam: 'steam',
     teachers: 'teachers_materials'
-  }
+  }), [])
 
-  useEffect(() => {
-    if (user && user.role === 'admin') {
-      loadMaterial()
-    }
-  }, [user, resolvedParams.id])
-
-  const loadMaterial = async () => {
+  const loadMaterial = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from(tableNames[resolvedParams.type])
@@ -86,7 +80,13 @@ export default function EditMaterialPage({ params }: EditMaterialPageProps) {
     } finally {
       setLoadingMaterial(false)
     }
-  }
+  }, [resolvedParams.type, resolvedParams.id, tableNames])
+
+  useEffect(() => {
+    if (user && user.role === 'admin') {
+      loadMaterial()
+    }
+  }, [user, resolvedParams.id, loadMaterial])
 
   if (loading || loadingMaterial) {
     return (

@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Upload, X, File } from 'lucide-react'
+import { Upload, X } from 'lucide-react'
 import { FileUpload } from '@/lib/storage'
 
 interface FileUploadProps {
