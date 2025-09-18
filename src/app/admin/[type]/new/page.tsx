@@ -27,31 +27,27 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    photo_url: '',
-    external_link: '',
-    theory: '',
-    process: '',
-    video_file: null as FileUpload | null,
-    grade_level: ''
-  })
+   const [formData, setFormData] = useState({
+     title: '',
+     description: '',
+     theory: '',
+     process: '',
+     video_file: null as FileUpload | null,
+     grade_level: ''
+   })
   const [files, setFiles] = useState<FileUpload[]>([])
 
   // Сбрасываем состояние формы при загрузке страницы
   useEffect(() => {
     console.log('🔄 Page loaded, resetting form state...')
-    setFormData({
-      title: '',
-      description: '',
-      photo_url: '',
-      external_link: '',
-      theory: '',
-      process: '',
-      video_file: null,
-      grade_level: ''
-    })
+     setFormData({
+       title: '',
+       description: '',
+       theory: '',
+       process: '',
+       video_file: null,
+       grade_level: ''
+     })
     setFiles([])
     setSaving(false)
     console.log('✅ Form state reset on page load')
@@ -146,14 +142,16 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
       console.log('📝 Title:', formData.title, 'Empty:', !formData.title || formData.title.trim() === '')
       console.log('📝 Description:', formData.description, 'Empty:', !formData.description || formData.description.trim() === '')
       
-      if (!formData.title || formData.title.trim() === '') {
-        console.error('❌ Title validation failed')
-        throw new Error('Атауы толтырылуы керек')
-      }
-      if (!formData.description || formData.description.trim() === '') {
-        console.error('❌ Description validation failed')
-        throw new Error('Сипаттамасы толтырылуы керек')
-      }
+       if (!formData.title || formData.title.trim() === '') {
+         console.error('❌ Title validation failed')
+         throw new Error('Атауы толтырылуы керек')
+       }
+       
+       // Description теперь не обязателен, но если пустой, используем заглушку
+       if (!formData.description || formData.description.trim() === '') {
+         console.log('⚠️ Description is empty, using placeholder')
+         formData.description = 'Сипаттамасы жоқ'
+       }
       
       console.log('✅ Validation passed')
 
@@ -217,14 +215,6 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
         throw new Error('Жұмыс барысы слишком длинный. Максимальный размер: 25MB (25,000,000 символов).')
       }
       
-      // Валидация URL для external_link
-      if (formData.external_link && formData.external_link.trim()) {
-        try {
-          new URL(formData.external_link.trim())
-        } catch {
-          throw new Error('Некорректный URL в поле "Сыртқы сілтеме". Введите правильный URL (например: https://example.com)')
-        }
-      }
       
       if (totalSize > 2 * 1024 * 1024 * 1024) { // 2GB для файлов
         throw new Error('Общий размер файлов слишком большой. Максимальный размер: 2GB')
@@ -237,45 +227,32 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
         return text.substring(0, maxLength) + '... [Текст обрезан]'
       }
 
-      const insertData: Record<string, unknown> = {
-        title: truncateText(formData.title.trim(), 5000), // Ограничиваем заголовок до 5KB
-        description: truncateText(formData.description.trim(), 500000), // Описание до 500KB
-        photo_url: formData.photo_url && formData.photo_url.trim() ? formData.photo_url.trim() : '',
-        external_link: formData.external_link && formData.external_link.trim() ? formData.external_link.trim() : null,
-        files: files,
-        grade_level: formData.grade_level ? parseInt(formData.grade_level) : null
-      }
+       const insertData: Record<string, unknown> = {
+         title: truncateText(formData.title.trim(), 5000), // Ограничиваем заголовок до 5KB
+         description: formData.description && formData.description.trim() ? truncateText(formData.description.trim(), 500000) : null, // Описание до 500KB
+         files: files.length > 0 ? files : [], // Убеждаемся, что это массив
+         grade_level: formData.grade_level ? parseInt(formData.grade_level) : null
+       }
 
 
       console.log('📊 Base insert data:', insertData)
 
-      // Add additional fields for labs (optional - won't cause errors if columns don't exist)
-      if (resolvedParams.type === 'labs') {
-        console.log('🔬 Adding labs fields...')
-        console.log('📝 Theory:', formData.theory)
-        console.log('📝 Process:', formData.process)
-        console.log('🎥 Video file:', formData.video_file)
-        
-        // Try to add these fields, but don't fail if they don't exist in database
-        try {
-          // Добавляем поля даже если они пустые, но не null
-          // Обрезаем большие тексты для theory и process
-          insertData.theory = truncateText(formData.theory || '', 25000000) // Теория до 25MB
-          insertData.process = truncateText(formData.process || '', 25000000) // Процесс до 25MB
-          
-          if (formData.video_file) {
-            insertData.video_file = formData.video_file
-            console.log('✅ Added video_file field:', formData.video_file)
-          } else {
-            insertData.video_file = null
-          }
-          
-          console.log('✅ Added theory field:', insertData.theory)
-          console.log('✅ Added process field:', insertData.process)
-        } catch (error) {
-          console.log('⚠️ Additional fields not available in database yet:', error)
-        }
-      }
+       // Add additional fields for labs
+       if (resolvedParams.type === 'labs') {
+         console.log('🔬 Adding labs fields...')
+         console.log('📝 Theory:', formData.theory)
+         console.log('📝 Process:', formData.process)
+         console.log('🎥 Video file:', formData.video_file)
+         
+         // Добавляем поля для labs
+         insertData.theory = formData.theory && formData.theory.trim() ? truncateText(formData.theory.trim(), 25000000) : null
+         insertData.process = formData.process && formData.process.trim() ? truncateText(formData.process.trim(), 25000000) : null
+         insertData.video_file = formData.video_file ? formData.video_file : null
+         
+         console.log('✅ Added theory field:', insertData.theory)
+         console.log('✅ Added process field:', insertData.process)
+         console.log('✅ Added video_file field:', insertData.video_file)
+       }
 
       console.log('📊 Final insert data:', insertData)
       console.log('🗄️ Inserting into table:', tableNames[resolvedParams.type])
@@ -287,71 +264,90 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
       console.log('📤 Process field size in JSON:', JSON.stringify(insertData.process || '').length, 'characters')
       console.log('📤 Video file size in JSON:', JSON.stringify(insertData.video_file || '').length, 'characters')
 
-      console.log('🚀 Starting Supabase insert...')
-      setUploadProgress(85) // Показываем, что началась вставка в БД
-      const startTime = Date.now()
-      
-      // Простая вставка всех данных за один раз
-      console.log('🚀 Inserting material into database...')
-      setUploadProgress(90)
-      
-      const { data, error } = await supabase
-        .from(tableNames[resolvedParams.type])
-        .insert([insertData])
-        .select()
-        .single()
-      
-      const endTime = Date.now()
-      console.log('⏱️ Total Supabase operation took:', endTime - startTime, 'ms')
-
-      if (error) {
-        console.error('❌ Supabase error details:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        })
-        console.error('❌ Full error object:', error)
-        
-        // Если ошибка связана с размером данных, предлагаем решение
-        if (error.message?.includes('too large') || error.message?.includes('size') || error.message?.includes('limit')) {
-          throw new Error(`Данные слишком большие для загрузки. Попробуйте уменьшить размер текста или файлов. Ошибка: ${error.message}`)
-        }
-        
-        throw error
-      }
-
-      console.log('✅ Material created successfully:', data)
-      
-      // Устанавливаем прогресс в 100%
-      setUploadProgress(100)
-      
-      // Небольшая задержка чтобы показать 100%
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
-      // Показываем сообщение об успехе
-      alert('Материал сәтті жасалды!')
-      
-      // Сбрасываем состояние формы
-      console.log('🔄 Resetting form state...')
-      setFormData({
-        title: '',
-        description: '',
-        theory: '',
-        process: '',
-        video_file: null,
-        grade_level: ''
-      })
-      setFiles([])
-      console.log('✅ Form state reset complete')
-      
-      // Отправляем событие об обновлении материалов с небольшой задержкой
-      setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('materialsUpdated'))
-      }, 100)
-      
-      // Перенаправляем на dashboard
-      router.push('/dashboard')
+       console.log('🚀 Starting Supabase insert...')
+       setUploadProgress(95) // Показываем, что началась вставка в БД
+       const startTime = Date.now()
+       
+       // Простая вставка всех данных за один раз
+       console.log('🚀 Inserting material into database...')
+       setUploadProgress(98)
+       
+       console.log('📤 Sending data to Supabase...')
+       console.log('📤 Table name:', tableNames[resolvedParams.type])
+       console.log('📤 Insert data keys:', Object.keys(insertData))
+       console.log('📤 Insert data:', JSON.stringify(insertData, null, 2))
+       
+       // Добавляем таймаут для Supabase операции
+       const insertPromise = supabase
+         .from(tableNames[resolvedParams.type])
+         .insert([insertData])
+         .select()
+         .single()
+       
+       const timeoutPromise = new Promise((_, reject) => 
+         setTimeout(() => {
+           console.log('⏰ Supabase operation timeout after 10 seconds!')
+           reject(new Error('Supabase operation timeout after 10 seconds'))
+         }, 10000)
+       )
+       
+       console.log('🏁 Starting Promise.race...')
+       
+       try {
+         const { data, error } = await Promise.race([insertPromise, timeoutPromise]) as any
+         console.log('✅ Promise.race completed!')
+         
+         if (error) {
+           console.error('❌ Supabase error details:', {
+             message: error.message,
+             details: error.details,
+             hint: error.hint,
+             code: error.code
+           })
+           console.error('❌ Full error object:', error)
+           
+           // Если ошибка связана с размером данных, предлагаем решение
+           if (error.message?.includes('too large') || error.message?.includes('size') || error.message?.includes('limit')) {
+             throw new Error(`Данные слишком большие для загрузки. Попробуйте уменьшить размер текста или файлов. Ошибка: ${error.message}`)
+           }
+           
+           // Если ошибка связана с полями, показываем какие поля мы отправляли
+           if (error.message?.includes('column') || error.message?.includes('field')) {
+             console.error('❌ Field mapping error. Sent fields:', Object.keys(insertData))
+             console.error('❌ Field values:', insertData)
+             throw new Error(`Ошибка с полями базы данных: ${error.message}. Отправленные поля: ${Object.keys(insertData).join(', ')}`)
+           }
+           
+           throw error
+         }
+         
+         console.log('✅ Material created successfully:', data)
+         setUploadProgress(100)
+         
+         // Сброс формы
+         console.log('🔄 Resetting form state...')
+     setFormData({
+       title: '',
+       description: '',
+       theory: '',
+       process: '',
+       video_file: null,
+       grade_level: ''
+     })
+         setFiles([])
+         setUploadProgress(0)
+         console.log('✅ Form state reset complete')
+         
+         // Показываем уведомление об успехе
+         alert('Материал успешно создан!')
+         
+         // Перенаправляем на дашборд
+         router.push('/dashboard')
+         
+       } catch (err) {
+         console.error('❌ Error in Promise.race:', err)
+         throw err
+       }
     } catch (error) {
       console.error('❌ Error creating material:', error)
       const errorMessage = error instanceof Error ? error.message : 'Материал жасау кезінде қате орын алды'
@@ -366,16 +362,14 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
       // Дополнительная проверка - если форма не была успешно отправлена, сбрасываем состояние
       if (saving) {
         console.log('🔄 Additional form state reset in finally block')
-        setFormData({
-          title: '',
-          description: '',
-          photo_url: '',
-          external_link: '',
-          theory: '',
-          process: '',
-          video_file: null,
-          grade_level: ''
-        })
+     setFormData({
+       title: '',
+       description: '',
+       theory: '',
+       process: '',
+       video_file: null,
+       grade_level: ''
+     })
         setFiles([])
       }
     }
@@ -426,35 +420,6 @@ export default function NewMaterialPage({ params }: NewMaterialPageProps) {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="photo_url" className="text-gray-700 font-semibold text-lg mb-3 block">🖼️ Фото сілтемесі</Label>
-                <Input
-                  id="photo_url"
-                  type="url"
-                  value={formData.photo_url}
-                  onChange={(e) => setFormData({ ...formData, photo_url: e.target.value })}
-                  placeholder="https://example.com/photo.jpg"
-                  className="h-12 border-0 bg-gradient-to-r from-green-50 to-emerald-50 focus:from-green-100 focus:to-emerald-100 focus:ring-2 focus:ring-green-500 focus:border-transparent rounded-2xl transition-all duration-300 shadow-inner"
-                />
-                <p className="text-sm text-gray-500 mt-2 ml-1">
-                  Фото сілтемесін кірістіріңіз (мысалы: Google Drive, Imgur, т.б.)
-                </p>
-              </div>
-
-              <div>
-                <Label htmlFor="external_link" className="text-gray-700 font-semibold text-lg mb-3 block">🔗 Сыртқы сілтеме</Label>
-                <Input
-                  id="external_link"
-                  type="url"
-                  value={formData.external_link || ''}
-                  onChange={(e) => setFormData({ ...formData, external_link: e.target.value })}
-                  placeholder="https://example.com"
-                  className="h-12 border-0 bg-gradient-to-r from-orange-50 to-red-50 focus:from-orange-100 focus:to-red-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent rounded-2xl transition-all duration-300 shadow-inner"
-                />
-                <p className="text-sm text-gray-500 mt-2 ml-1">
-                  Сыртқы сілтемені кірістіріңіз (мысалы: веб-сайт, ресурс, т.б.)
-                </p>
-              </div>
 
 
               {/* Additional fields for labs */}
