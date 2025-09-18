@@ -3,6 +3,15 @@ import { uploadFile } from '@/lib/storage'
 
 export async function POST(request: NextRequest) {
   try {
+    // Проверяем переменные окружения Supabase
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.error('❌ Отсутствуют переменные окружения Supabase')
+      return NextResponse.json(
+        { error: 'Конфигурация Supabase не настроена' }, 
+        { status: 500 }
+      )
+    }
+
     console.log('🚀 Начинаем загрузку файла...')
     
     const formData = await request.formData()
